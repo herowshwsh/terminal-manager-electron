@@ -1,0 +1,127 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: #1a1a2e;
+  color: #eee;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* xterm 终端样式覆盖 */
+.xterm {
+  padding: 8px;
+}
+
+.xterm-viewport {
+  overflow-y: auto !important;
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #16213e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a4a6a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #5a5a8a;
+}
+
+/* Ant Design 暗色主题覆盖 */
+.ant-tabs {
+  color: #eee !important;
+}
+
+.ant-modal .ant-modal-content {
+  background: #16213e;
+}
+
+.ant-modal .ant-modal-header {
+  background: #16213e;
+}
+
+.ant-input,
+.ant-select-selector {
+  background: #0f3460 !important;
+  border-color: #4a4a6a !important;
+  color: #eee !important;
+}
+
+.ant-input:focus,
+.ant-input-focused {
+  border-color: #e94560 !important;
+  box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.2) !important;
+}
+
+.ant-select-selector:focus,
+.ant-select-focused .ant-select-selector {
+  border-color: #e94560 !important;
+  box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.2) !important;
+}
+
+.ant-btn-primary {
+  background: #e94560;
+  border-color: #e94560;
+}
+
+.ant-btn-primary:hover {
+  background: #ff6b81;
+  border-color: #ff6b81;
+}
+
+.ant-tag {
+  border-color: #4a4a6a;
+}
+
+.ant-table {
+  background: #16213e !important;
+}
+
+.ant-table-thead > tr > th {
+  background: #0f3460 !important;
+  color: #eee !important;
+  border-bottom-color: #4a4a6a !important;
+}
+
+.ant-table-tbody > tr > td {
+  border-bottom-color: #2a2a4a !important;
+}
+
+.ant-table-tbody > tr:hover > td {
+  background: #1a1a3e !important;
+}
+
+.ant-list-item {
+  border-bottom-color: #2a2a4a !important;
+}
+
+.ant-card {
+  background: #16213e;
+  border-color: #4a4a6a;
+}
+
+.ant-tabs-tab {
+  color: #aaa !important;
+}
+
+.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #e94560 !important;
+}
+
+.ant-tabs-ink-bar {
+  background: #e94560 !important;
+}

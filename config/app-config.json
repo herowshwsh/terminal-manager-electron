@@ -1,0 +1,5 @@
+{
+  "serverPort": 9006,
+  "clientPort": 3007,
+  "agentServerUrl": ""
+}

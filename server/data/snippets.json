@@ -1,0 +1,232 @@
+[
+  {
+    "id": "preset-1",
+    "name": "查看磁盘空间",
+    "command": "df -h",
+    "description": "查看所有挂载点的磁盘使用情况",
+    "category": "系统运维",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-2",
+    "name": "查看内存",
+    "command": "free -m",
+    "description": "查看内存使用情况（MB 单位）",
+    "category": "系统运维",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-3",
+    "name": "查看进程",
+    "command": "ps aux | grep {{进程名}}",
+    "description": "根据进程名搜索进程",
+    "category": "系统运维",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-4",
+    "name": "查看端口占用",
+    "command": "netstat -tlnp | grep {{端口}}",
+    "description": "查看指定端口的占用情况",
+    "category": "系统运维",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-5",
+    "name": "查看系统负载",
+    "command": "uptime",
+    "description": "查看系统运行时间和负载",
+    "category": "系统运维",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-6",
+    "name": "查看系统信息",
+    "command": "uname -a",
+    "description": "查看完整的系统信息",
+    "category": "系统运维",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-7",
+    "name": "清理日志",
+    "command": "find {{日志目录}} -name \"*.log\" -mtime +{{天数}} -delete",
+    "description": "清理指定目录下超过N天的日志文件",
+    "category": "系统运维",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-8",
+    "name": "测试连通性",
+    "command": "ping -c {{次数}} {{主机}}",
+    "description": "Ping 指定主机测试网络连通性",
+    "category": "网络",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-9",
+    "name": "查看路由",
+    "command": "traceroute {{主机}}",
+    "description": "跟踪到目标主机的网络路由",
+    "category": "网络",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-10",
+    "name": "下载文件",
+    "command": "wget {{URL}}",
+    "description": "使用 wget 下载文件",
+    "category": "网络",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-11",
+    "name": "查看网络接口",
+    "command": "ip addr show",
+    "description": "查看所有网络接口信息",
+    "category": "网络",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-12",
+    "name": "查看容器",
+    "command": "docker ps -a",
+    "description": "查看所有 Docker 容器（包括已停止的）",
+    "category": "Docker",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-13",
+    "name": "查看镜像",
+    "command": "docker images",
+    "description": "查看所有 Docker 镜像",
+    "category": "Docker",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-14",
+    "name": "查看容器日志",
+    "command": "docker logs -f {{容器名}}",
+    "description": "实时查看容器日志输出",
+    "category": "Docker",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-15",
+    "name": "进入容器",
+    "command": "docker exec -it {{容器名}} /bin/bash",
+    "description": "进入正在运行的容器终端",
+    "category": "Docker",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-16",
+    "name": "清理无用镜像",
+    "command": "docker image prune -f",
+    "description": "清理所有无用的 Docker 镜像",
+    "category": "Docker",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-17",
+    "name": "查看 Git 状态",
+    "command": "git status",
+    "description": "查看当前仓库状态",
+    "category": "Git",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-18",
+    "name": "查看 Git 日志",
+    "command": "git log --oneline -{{行数}}",
+    "description": "查看最近 N 条提交记录",
+    "category": "Git",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-19",
+    "name": "拉取代码",
+    "command": "git pull origin {{分支}}",
+    "description": "从远程拉取指定分支代码",
+    "category": "Git",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-20",
+    "name": "提交并推送代码",
+    "command": "git add . && git commit -m \"{{提交信息}}\" && git push",
+    "description": "暂存所有更改、提交并推送到远程",
+    "category": "Git",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-21",
+    "name": "MySQL 备份",
+    "command": "mysqldump -u {{用户}} -p {{数据库名}} > {{备份文件}}",
+    "description": "备份 MySQL 数据库到文件",
+    "category": "数据库",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preset-22",
+    "name": "PostgreSQL 备份",
+    "command": "pg_dump {{数据库名}} > {{备份文件}}",
+    "description": "备份 PostgreSQL 数据库到文件",
+    "category": "数据库",
+    "isPreset": true,
+    "isFavorite": false,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "e0d26139-8451-4707-9bc3-365a06e14b4f",
+    "name": "查询占用了最多空间",
+    "command": "sudo du -sh /* 2>/dev/null | sort -hr | head -10",
+    "description": "",
+    "category": "自定义",
+    "isPreset": false,
+    "isFavorite": false,
+    "createdAt": "2026-05-08T03:55:29.521Z"
+  }
+]
