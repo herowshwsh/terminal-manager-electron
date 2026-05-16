@@ -88,14 +88,24 @@ function connect() {
             cols,
             rows,
             cwd: data.cwd || os.homedir(),
-            env: { ...process.env, TERM: 'xterm-256color' },
+            env: {
+              ...process.env,
+              TERM: 'xterm-256color',
+              LANG: 'en_US.UTF-8',
+              LC_ALL: 'en_US.UTF-8',
+              LC_CTYPE: 'en_US.UTF-8',
+            },
+            encoding: null,
           });
 
+          const { StringDecoder } = require('string_decoder');
+          const utf8Decoder = new StringDecoder('utf8');
           terminals.set(termId, term);
 
           term.onData((output) => {
             if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ type: 'output', id: termId, data: output }));
+              const text = Buffer.isBuffer(output) ? utf8Decoder.write(output) : output;
+              ws.send(JSON.stringify({ type: 'output', id: termId, data: text }));
             }
           });
 

@@ -39,11 +39,23 @@ export interface CommandHistoryEntry {
   output: string;
 }
 
+export interface BackgroundItem {
+  id: string;
+  name: string;
+  url: string;
+  type: 'url' | 'upload';
+  createdAt: string;
+}
+
 const STORAGE_KEYS = {
   connections: 'terminal-manager:connections',
   commands: 'terminal-manager:commands',
   snippets: 'terminal-manager:snippets',
   history: 'terminal-manager:history',
+  backgrounds: 'terminal-manager:backgrounds',
+  activeBackground: 'terminal-manager:active-background',
+  bgOpacity: 'terminal-manager:bg-opacity',
+  bgTerminalEnabled: 'terminal-manager:bg-terminal-enabled',
 } as const;
 
 function canUseLocalStorage() {
@@ -215,4 +227,57 @@ export function addHistoryEntry(input: Pick<CommandHistoryEntry, 'command'> & Pa
 
 export function clearHistory() {
   writeStorage(STORAGE_KEYS.history, []);
+}
+
+// ==================== 背景图片管理 ====================
+export function listBackgrounds() {
+  return readStorage<BackgroundItem[]>(STORAGE_KEYS.backgrounds, []);
+}
+
+export function addBackground(input: Pick<BackgroundItem, 'name' | 'url' | 'type'>) {
+  const nextItem: BackgroundItem = {
+    id: makeId(),
+    name: input.name,
+    url: input.url,
+    type: input.type,
+    createdAt: new Date().toISOString(),
+  };
+  const next = [nextItem, ...listBackgrounds()];
+  writeStorage(STORAGE_KEYS.backgrounds, next);
+  return nextItem;
+}
+
+export function removeBackground(id: string) {
+  const current = getActiveBackground();
+  if (current === id) {
+    writeStorage(STORAGE_KEYS.activeBackground, null);
+  }
+  writeStorage(
+    STORAGE_KEYS.backgrounds,
+    listBackgrounds().filter((item) => item.id !== id)
+  );
+}
+
+export function getActiveBackground() {
+  return readStorage<string | null>(STORAGE_KEYS.activeBackground, null);
+}
+
+export function setActiveBackground(id: string | null) {
+  writeStorage(STORAGE_KEYS.activeBackground, id);
+}
+
+export function getBgOpacity() {
+  return readStorage<number>(STORAGE_KEYS.bgOpacity, 15);
+}
+
+export function setBgOpacity(value: number) {
+  writeStorage(STORAGE_KEYS.bgOpacity, Math.max(0, Math.min(100, value)));
+}
+
+export function getBgTerminalEnabled() {
+  return readStorage<boolean>(STORAGE_KEYS.bgTerminalEnabled, false);
+}
+
+export function setBgTerminalEnabled(value: boolean) {
+  writeStorage(STORAGE_KEYS.bgTerminalEnabled, value);
 }

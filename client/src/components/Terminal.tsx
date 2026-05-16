@@ -9,9 +9,11 @@ interface TerminalProps {
   activationKey?: number;
   onReady?: (sendInput: (data: string) => void) => void;
   onExit?: (exitCode: number) => void;
+  onFirstInput?: (input: string) => void;
+  bgEnabled?: boolean;
 }
 
-const TerminalComponent: React.FC<TerminalProps> = ({ id, wsUrl, activationKey, onReady, onExit }) => {
+const TerminalComponent: React.FC<TerminalProps> = ({ id, wsUrl, activationKey, onReady, onExit, onFirstInput, bgEnabled }) => {
   const terminalRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const scheduleLayoutSyncRef = useRef<(() => void) | null>(null);
@@ -30,7 +32,7 @@ const TerminalComponent: React.FC<TerminalProps> = ({ id, wsUrl, activationKey, 
 
     const xterm = new XTerminal({
       theme: {
-        background: '#0b0f14',
+        background: bgEnabled ? 'rgba(11, 15, 20, 0.75)' : '#0b0f14',
         foreground: '#dbe4ee',
         cursor: '#2dd4bf',
         cursorAccent: '#0b0f14',
@@ -41,7 +43,7 @@ const TerminalComponent: React.FC<TerminalProps> = ({ id, wsUrl, activationKey, 
         brightYellow: '#fde68a', brightBlue: '#93c5fd', brightMagenta: '#d8b4fe',
         brightCyan: '#99f6e4', brightWhite: '#ffffff',
       },
-      fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace",
+      fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'PingFang SC', 'Microsoft YaHei', monospace",
       fontSize: 14,
       lineHeight: 1.2,
       cursorBlink: true,
@@ -55,6 +57,14 @@ const TerminalComponent: React.FC<TerminalProps> = ({ id, wsUrl, activationKey, 
     xterm.loadAddon(fitAddon);
     xterm.loadAddon(webLinksAddon);
     xterm.open(terminalRef.current);
+
+    // Unicode 11 支持：正确处理中文等 CJK 双宽度字符，修复复制乱码
+    import('xterm-addon-unicode11').then(({ Unicode11Addon }) => {
+      if (!disposed) {
+        xterm.loadAddon(new Unicode11Addon());
+        xterm.unicode.activeVersion = '11';
+      }
+    }).catch((err) => console.warn('[Terminal] Unicode11Addon load failed:', err));
 
     const syncTerminalLayout = (notifyServer = true) => {
       if (disposed || !terminalRef.current) return false;
@@ -123,9 +133,28 @@ const TerminalComponent: React.FC<TerminalProps> = ({ id, wsUrl, activationKey, 
     ws.onclose = () => xterm.write('\r\n\x1b[31m[连接已断开]\x1b[0m\r\n');
     ws.onerror = () => xterm.write('\r\n\x1b[31m[连接错误]\x1b[0m\r\n');
 
+    let firstInputBuffer = '';
+    let hasCapturedFirstInput = false;
+
     xterm.onData((data) => {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'input', data }));
+      }
+      // 捕获首次输入：收集字符，回车时触发回调
+      if (!hasCapturedFirstInput && onFirstInput) {
+        if (data === '\r' || data === '\n') {
+          const cmd = firstInputBuffer.trim();
+          if (cmd) {
+            hasCapturedFirstInput = true;
+            onFirstInput(cmd);
+          }
+          firstInputBuffer = '';
+        } else if (data === '\x7f') {
+          // Backspace
+          firstInputBuffer = firstInputBuffer.slice(0, -1);
+        } else if (data >= ' ') {
+          firstInputBuffer += data;
+        }
       }
     });
 
@@ -171,7 +200,7 @@ const TerminalComponent: React.FC<TerminalProps> = ({ id, wsUrl, activationKey, 
   }, [activationKey]);
 
   return (
-    <div ref={terminalRef} style={{ width: '100%', height: '100%', background: '#0b0f14' }} />
+    <div ref={terminalRef} style={{ width: '100%', height: '100%', background: bgEnabled ? 'transparent' : '#0b0f14' }} />
   );
 };
 

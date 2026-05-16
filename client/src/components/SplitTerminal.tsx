@@ -32,6 +32,8 @@ interface SplitTerminalProps {
   onSSHConnected?: (sessionId: string, config: SSHConfig) => void;
   onSSHDisconnected?: (sessionId: string) => void;
   onSSHConnectionError?: (sessionId: string, config: SSHConfig, message: string) => void;
+  onFirstInput?: (input: string) => void;
+  bgEnabled?: boolean;
 }
 
 export interface SplitTerminalHandle {
@@ -173,6 +175,8 @@ const SplitTerminal = forwardRef<SplitTerminalHandle, SplitTerminalProps>(
       onSSHConnected,
       onSSHDisconnected,
       onSSHConnectionError,
+      onFirstInput,
+      bgEnabled,
     },
     ref
   ) => {
@@ -388,6 +392,8 @@ const SplitTerminal = forwardRef<SplitTerminalHandle, SplitTerminalProps>(
               activationKey={activationKey}
               onReady={(sendInput) => handleTerminalReady(terminalId, sendInput)}
               onExit={() => handleTerminalExit(terminalId)}
+              onFirstInput={onFirstInput}
+              bgEnabled={bgEnabled}
             />
           ) : config.sshConfig ? (
             <SSHTerminal
@@ -406,6 +412,7 @@ const SplitTerminal = forwardRef<SplitTerminalHandle, SplitTerminalProps>(
               onError={(message) => {
                 onSSHConnectionError?.(terminalId, config.sshConfig!, message);
               }}
+              bgEnabled={bgEnabled}
             />
           ) : null}
         </div>

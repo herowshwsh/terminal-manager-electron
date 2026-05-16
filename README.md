@@ -157,6 +157,99 @@ PORT=8080 npm start
 http://localhost:8080
 ```
 
+## Docker 部署
+
+确保已安装 Docker 和 Docker Compose，然后执行：
+
+```bash
+# 构建并启动
+docker compose up -d --build
+
+# 查看日志
+docker compose logs -f
+
+# 停止
+docker compose down
+```
+
+启动后访问：
+
+```text
+http://服务器IP:9006
+```
+
+如需指定端口：
+
+```bash
+PORT=8080 docker compose up -d --build
+```
+
+上传的文件会持久化在 Docker volume 中，`docker compose down` 后数据不会丢失。
+
+## Linux 服务器部署（PM2）
+
+适用于已有 Node.js 环境的 Linux 服务器，使用 PM2 做进程守护。
+
+### 环境要求
+
+- Node.js 18+
+- npm 9+
+- PM2（`npm install -g pm2`）
+
+### 部署步骤
+
+```bash
+# 1. 在本地构建前端
+npm run build
+
+# 2. 将项目上传到服务器（排除不需要的文件）
+rsync -avz --exclude='node_modules' --exclude='.git' --exclude='release' \
+  --exclude='electron' --exclude='.claude' --exclude='.DS_Store' \
+  --exclude='client/node_modules' \
+  ./ root@服务器IP:/home/serve/terminal-manager/
+
+# 3. SSH 登录服务器
+ssh root@服务器IP
+
+# 4. 进入项目目录
+cd /home/serve/terminal-manager
+
+# 5. 安装服务端依赖
+npm install --omit=dev
+
+# 6. 修改端口（可选，默认 9006）
+# 编辑 config/app-config.json 中的 serverPort
+
+# 7. 用 PM2 启动
+PORT=3007 pm2 start server/index.js --name terminal-manager
+
+# 8. 设置开机自启
+pm2 save
+pm2 startup
+```
+
+启动后访问：
+
+```text
+http://服务器IP:3007
+```
+
+### 常用命令
+
+```bash
+pm2 status              # 查看状态
+pm2 logs terminal-manager  # 查看日志
+pm2 restart terminal-manager  # 重启
+pm2 stop terminal-manager     # 停止
+pm2 delete terminal-manager   # 删除
+```
+
+### 注意事项
+
+- 终端直接使用服务器 shell，所有人共享同一台服务器，适合个人或信任的团队使用。
+- 建议不要以 root 身份运行，可创建普通用户并用 `su` 切换后启动。
+- 如需外网访问，建议加 Nginx 反向代理 + HTTPS。
+
 ## Electron 桌面端
 
 项目现在支持 Electron 桌面端封装，保留原来的 Web 开发模式，同时增加桌面应用入口。

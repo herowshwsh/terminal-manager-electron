@@ -1,13 +1,13 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { ConfigProvider, theme, Layout } from 'antd';
-import { CloudServerOutlined, CodeOutlined, DesktopOutlined, LinkOutlined } from '@ant-design/icons';
+import { CloudServerOutlined, CodeOutlined, DesktopOutlined, LinkOutlined, PictureOutlined } from '@ant-design/icons';
 import { ThemeProvider, useTheme } from './theme';
 import TerminalTabs from './components/TerminalTabs';
 import Sidebar from './components/Sidebar';
 import CustomColorModal from './components/CustomColorModal';
+import BackgroundManager from './components/BackgroundManager';
 import { SSHConfig } from './components/SSHConnectionDialog';
-import { backendEndpoint } from './config';
-import { upsertConnection } from './storage/localData';
+import { upsertConnection, getActiveBackground, listBackgrounds, getBgOpacity, getBgTerminalEnabled } from './storage/localData';
 import './App.css';
 
 const { Content } = Layout;
@@ -39,32 +39,29 @@ const TopStatusBar: React.FC<{
   activeContext: ActiveContext;
   sshSessions: SSHSession[];
   lastLog?: OperationLog;
-}> = ({ activeContext, sshSessions, lastLog }) => {
+  hasBgWallpaper?: boolean;
+}> = ({ activeContext, sshSessions, lastLog, hasBgWallpaper }) => {
   const contextLabel = activeContext.type === 'ssh' && activeContext.host
     ? `${activeContext.username}@${activeContext.host}`
     : activeContext.title || '本地终端';
 
   return (
-    <div className="ops-status-bar">
+    <div className="ops-status-bar" style={hasBgWallpaper ? { background: 'rgba(13, 19, 26, 0.7)', backdropFilter: 'blur(8px)' } : {}}>
       <div className="ops-status-left">
         <div className="ops-status-title">
           {activeContext.type === 'ssh' ? <CloudServerOutlined /> : <DesktopOutlined />}
           <span>{contextLabel}</span>
         </div>
-        <div className="ops-status-subtitle">
-          {activeContext.type === 'ssh' ? '远程 SSH 会话' : '本地 Shell 会话'}
-        </div>
       </div>
       <div className="ops-status-metrics">
-        <span className="ops-status-chip online"><LinkOutlined /> 后端已连接</span>
+        <span className="ops-status-chip online"><LinkOutlined /> 已连接</span>
         {lastLog && (
           <span className={`ops-status-chip ${lastLog.level}`}>
             {lastLog.title}
           </span>
         )}
-        <span className="ops-status-chip"><CloudServerOutlined /> SSH {sshSessions.length}</span>
-        <span className="ops-status-chip"><CodeOutlined /> 终端 {activeContext.totalTabs}</span>
-        <span className="ops-status-endpoint">{backendEndpoint}</span>
+        <span className="ops-status-chip"><CloudServerOutlined /> {sshSessions.length}</span>
+        <span className="ops-status-chip"><CodeOutlined /> {activeContext.totalTabs}</span>
       </div>
     </div>
   );
@@ -72,6 +69,15 @@ const TopStatusBar: React.FC<{
 
 const AppContent: React.FC = () => {
   const [customModalOpen, setCustomModalOpen] = useState(false);
+  const [bgManagerOpen, setBgManagerOpen] = useState(false);
+  const [bgUrl, setBgUrl] = useState<string | null>(() => {
+    const activeId = getActiveBackground();
+    if (!activeId) return null;
+    const bg = listBackgrounds().find((b) => b.id === activeId);
+    return bg?.url || null;
+  });
+  const [bgOpacity, setBgOpacity] = useState(() => getBgOpacity());
+  const [bgTerminalEnabled, setBgTerminalEnabled] = useState(() => getBgTerminalEnabled());
   const [sshSessions, setSSHSessions] = useState<SSHSession[]>([]);
   const [operationLogs, setOperationLogs] = useState<OperationLog[]>([
     {
@@ -87,6 +93,7 @@ const AppContent: React.FC = () => {
     type: 'local',
     totalTabs: 1,
   });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const runCommandRef = useRef<((cmd: string) => void) | null>(null);
   const { currentTheme } = useTheme();
 
@@ -162,19 +169,24 @@ const AppContent: React.FC = () => {
         },
       }}
     >
-      <Layout style={{ height: '100vh', display: 'flex', flexDirection: 'row' }}>
+      <Layout className={`app-layout${bgUrl ? ' has-bg-wallpaper' : ''}${sidebarCollapsed ? ' sidebar-collapsed' : ''}`} style={{ height: '100vh', display: 'flex', flexDirection: 'row', position: 'relative' }}>
+        {bgUrl && (
+          <div className="bg-wallpaper" style={{ backgroundImage: `url(${bgUrl})`, opacity: bgOpacity / 100 }} />
+        )}
         <Sidebar
-          visible={true}
+          visible={!sidebarCollapsed}
           onToggle={() => {}}
           onRunCommand={handleRunCommand}
           onOpenCustom={() => setCustomModalOpen(true)}
+          onOpenBackground={() => setBgManagerOpen(true)}
           sshSessions={sshSessions}
+          hasBgWallpaper={!!bgUrl}
         />
-        <Content style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <TopStatusBar activeContext={activeContext} sshSessions={sshSessions} lastLog={operationLogs[0]} />
+        <Content style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
+          <TopStatusBar activeContext={activeContext} sshSessions={sshSessions} lastLog={operationLogs[0]} hasBgWallpaper={!!bgUrl} />
           <TerminalTabs
-            showSidebar={true}
-            onToggleSidebar={() => {}}
+            showSidebar={!sidebarCollapsed}
+            onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
             onSendCommand={(fn) => { runCommandRef.current = fn; }}
             onSSHConnecting={handleSSHConnecting}
             onSSHConnected={handleSSHConnected}
@@ -182,10 +194,20 @@ const AppContent: React.FC = () => {
             onSSHConnectionError={handleSSHConnectionError}
             onActiveContextChange={setActiveContext}
             operationLogs={operationLogs}
+            bgUrl={bgUrl}
+            bgOpacity={bgOpacity}
+            bgTerminalEnabled={bgTerminalEnabled}
+            onBgTerminalToggle={(val) => setBgTerminalEnabled(val)}
           />
         </Content>
       </Layout>
       <CustomColorModal open={customModalOpen} onClose={() => setCustomModalOpen(false)} />
+      <BackgroundManager
+        visible={bgManagerOpen}
+        onClose={() => setBgManagerOpen(false)}
+        onChange={(url) => setBgUrl(url)}
+        onOpacityChange={(val) => setBgOpacity(val)}
+      />
     </ConfigProvider>
   );
 };

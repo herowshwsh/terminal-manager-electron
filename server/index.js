@@ -282,7 +282,13 @@ function makeLocalPtyOptions(data = {}) {
     cols: data.cols || 80,
     rows: data.rows || 24,
     cwd: data.cwd || process.env.HOME,
-    env: { ...process.env, TERM: 'xterm-256color' },
+    env: {
+      ...process.env,
+      TERM: 'xterm-256color',
+      LANG: 'en_US.UTF-8',
+      LC_ALL: 'en_US.UTF-8',
+      LC_CTYPE: 'en_US.UTF-8',
+    },
     // The packaged Windows build only ships winpty-native bindings today.
     useConpty: process.platform === 'win32' ? false : undefined,
   };
@@ -1605,13 +1611,20 @@ wss.on('connection', (ws) => {
           // 创建新终端
           termId = data.id || uuidv4();
           const shell = process.platform === 'win32' ? 'powershell.exe' : process.env.SHELL || 'bash';
-          
-          term = pty.spawn(shell, [], makeLocalPtyOptions(data));
+
+          const ptyOpts = makeLocalPtyOptions(data);
+          ptyOpts.encoding = null; // 获取原始 Buffer，手动处理 UTF-8
+          term = pty.spawn(shell, [], ptyOpts);
 
           terminals.set(termId, { term, ws });
 
-          term.onData((data) => {
-            ws.send(JSON.stringify({ type: 'output', id: termId, data }));
+          const { StringDecoder } = require('string_decoder');
+          const utf8Decoder = new StringDecoder('utf8');
+          term.onData((output) => {
+            if (ws.readyState === WebSocket.OPEN) {
+              const text = Buffer.isBuffer(output) ? utf8Decoder.write(output) : output;
+              ws.send(JSON.stringify({ type: 'output', id: termId, data: text }));
+            }
           });
 
           term.onExit(({ exitCode }) => {
@@ -1787,11 +1800,16 @@ localProxyWss.on('connection', (ws, request) => {
         termId = data.id || uuidv4();
         const shell = process.platform === 'win32' ? 'powershell.exe' : process.env.SHELL || 'bash';
         try {
-          localTerm = pty.spawn(shell, [], makeLocalPtyOptions(data));
+          const ptyOpts = makeLocalPtyOptions(data);
+          ptyOpts.encoding = null; // 获取原始 Buffer，手动处理 UTF-8
+          localTerm = pty.spawn(shell, [], ptyOpts);
           terminals.set(termId, { term: localTerm, ws });
+          const { StringDecoder } = require('string_decoder');
+          const utf8Decoder = new StringDecoder('utf8');
           localTerm.onData((output) => {
             if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ type: 'output', id: termId, data: output }));
+              const text = Buffer.isBuffer(output) ? utf8Decoder.write(output) : output;
+              ws.send(JSON.stringify({ type: 'output', id: termId, data: text }));
             }
           });
           localTerm.onExit(({ exitCode }) => {
@@ -1937,15 +1955,18 @@ sshWss.on('connection', (ws) => {
                 }
               });
 
+              const { StringDecoder } = require('string_decoder');
+              const sshUtf8Decoder = new StringDecoder('utf8');
+              const sshStderrDecoder = new StringDecoder('utf8');
               stream.on('data', (data) => {
                 if (ws.readyState === WebSocket.OPEN) {
-                  ws.send(JSON.stringify({ type: 'output', data: data.toString('utf-8') }));
+                  ws.send(JSON.stringify({ type: 'output', data: sshUtf8Decoder.write(data) }));
                 }
               });
 
               stream.stderr.on('data', (data) => {
                 if (ws.readyState === WebSocket.OPEN) {
-                  ws.send(JSON.stringify({ type: 'output', data: data.toString('utf-8') }));
+                  ws.send(JSON.stringify({ type: 'output', data: sshStderrDecoder.write(data) }));
                 }
               });
 

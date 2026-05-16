@@ -19,9 +19,10 @@ interface SSHTerminalProps {
   onExit?: (sessionId: string) => void;
   onError?: (msg: string) => void;
   onConnected?: (sessionId: string) => void;
+  bgEnabled?: boolean;
 }
 
-const SSHTerminal: React.FC<SSHTerminalProps> = ({ id, wsUrl, activationKey, config, onReady, onExit, onError, onConnected }) => {
+const SSHTerminal: React.FC<SSHTerminalProps> = ({ id, wsUrl, activationKey, config, onReady, onExit, onError, onConnected, bgEnabled }) => {
   const terminalRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const sessionIdRef = useRef(id);
@@ -44,7 +45,7 @@ const SSHTerminal: React.FC<SSHTerminalProps> = ({ id, wsUrl, activationKey, con
 
     const xterm = new XTerminal({
       theme: {
-        background: '#0b0f14',
+        background: bgEnabled ? 'rgba(11, 15, 20, 0.75)' : '#0b0f14',
         foreground: '#dbe4ee',
         cursor: '#2dd4bf',
         cursorAccent: '#0b0f14',
@@ -55,7 +56,7 @@ const SSHTerminal: React.FC<SSHTerminalProps> = ({ id, wsUrl, activationKey, con
         brightYellow: '#fde68a', brightBlue: '#93c5fd', brightMagenta: '#d8b4fe',
         brightCyan: '#99f6e4', brightWhite: '#ffffff',
       },
-      fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace",
+      fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'PingFang SC', 'Microsoft YaHei', monospace",
       fontSize: 14,
       lineHeight: 1.2,
       cursorBlink: true,
@@ -69,6 +70,14 @@ const SSHTerminal: React.FC<SSHTerminalProps> = ({ id, wsUrl, activationKey, con
     xterm.loadAddon(fitAddon);
     xterm.loadAddon(webLinksAddon);
     xterm.open(terminalRef.current);
+
+    // Unicode 11 支持：正确处理中文等 CJK 双宽度字符，修复复制乱码
+    import('xterm-addon-unicode11').then(({ Unicode11Addon }) => {
+      if (!disposed) {
+        xterm.loadAddon(new Unicode11Addon());
+        xterm.unicode.activeVersion = '11';
+      }
+    }).catch((err) => console.warn('[SSHTerminal] Unicode11Addon load failed:', err));
 
     const notifyExit = () => {
       if (exitNotifiedRef.current) return;
@@ -219,7 +228,7 @@ const SSHTerminal: React.FC<SSHTerminalProps> = ({ id, wsUrl, activationKey, con
   }, [activationKey]);
 
   return (
-    <div ref={terminalRef} style={{ width: '100%', height: '100%', background: '#0b0f14' }} />
+    <div ref={terminalRef} style={{ width: '100%', height: '100%', background: bgEnabled ? 'transparent' : '#0b0f14' }} />
   );
 };
 

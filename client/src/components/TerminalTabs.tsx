@@ -1,11 +1,12 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Input, Button, Tooltip, message } from 'antd';
-import { PlusOutlined, CloseOutlined, SendOutlined, CloudOutlined } from '@ant-design/icons';
+import { PlusOutlined, CloseOutlined, SendOutlined, CloudOutlined, FullscreenOutlined, FullscreenExitOutlined, PictureOutlined } from '@ant-design/icons';
 import { v4 as uuidv4 } from 'uuid';
 import SplitTerminal, { SplitTerminalHandle } from './SplitTerminal';
 import SSHConnectionDialog, { SSHConfig } from './SSHConnectionDialog';
 import UploadAttachment, { UploadedFile } from './UploadAttachment';
 import { backendSshWsUrl, backendWsUrl } from '../config';
+import { setBgTerminalEnabled } from '../storage/localData';
 import { addHistoryEntry } from '../storage/localData';
 
 interface Tab {
@@ -38,9 +39,13 @@ interface TerminalTabsProps {
     title: string;
     detail: string;
   }>;
+  bgUrl?: string | null;
+  bgOpacity?: number;
+  bgTerminalEnabled?: boolean;
+  onBgTerminalToggle?: (enabled: boolean) => void;
 }
 
-const TerminalTabs: React.FC<TerminalTabsProps> = ({ showSidebar, onToggleSidebar, onSendCommand, onSSHConnecting, onSSHConnected, onSSHDisconnected, onSSHConnectionError, onActiveContextChange, operationLogs = [] }) => {
+const TerminalTabs: React.FC<TerminalTabsProps> = ({ showSidebar, onToggleSidebar, onSendCommand, onSSHConnecting, onSSHConnected, onSSHDisconnected, onSSHConnectionError, onActiveContextChange, operationLogs = [], bgUrl, bgOpacity = 15, bgTerminalEnabled = false, onBgTerminalToggle }) => {
   const [tabs, setTabs] = useState<Tab[]>([
     { id: uuidv4(), title: '终端 1', closable: true, type: 'local' },
   ]);
@@ -49,6 +54,7 @@ const TerminalTabs: React.FC<TerminalTabsProps> = ({ showSidebar, onToggleSideba
   const [dragOverTerminal, setDragOverTerminal] = useState(false);
   const [sshDialogOpen, setSSHDialogOpen] = useState(false);
   const [activationNonce, setActivationNonce] = useState(0);
+  const [logsExpanded, setLogsExpanded] = useState(true);
   const dragCounterRef = useRef(0);
   const tabCounter = useRef(1);
   const sshTabCounter = useRef(0);
@@ -299,13 +305,34 @@ const TerminalTabs: React.FC<TerminalTabsProps> = ({ showSidebar, onToggleSideba
           : (currentIndex + 1) % tabs.length;
         setActiveTab(tabs[nextIndex].id);
       }
+      // Ctrl+B → 切换侧边栏
+      if (e.ctrlKey && e.key === 'b') {
+        e.preventDefault();
+        onToggleSidebar();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [addTab, closeTab, tabs, activeTab]);
+  }, [addTab, closeTab, tabs, activeTab, onToggleSidebar]);
+
+  // 首次输入重命名标签
+  const handleFirstInput = useCallback((input: string) => {
+    // 取命令的第一段作为标签名
+    const name = input.split(/\s+/)[0] || input;
+    setTabs((prev) =>
+      prev.map((tab) =>
+        tab.id === activeTab && tab.type === 'local' && /^终端 \d+$/.test(tab.title)
+          ? { ...tab, title: name }
+          : tab
+      )
+    );
+  }, [activeTab]);
 
   return (
-    <div className="terminal-area">
+    <div
+      className={`terminal-area${bgUrl && bgTerminalEnabled ? ' terminal-bg-area' : ''}`}
+      style={bgUrl && bgTerminalEnabled ? { '--term-bg-url': `url(${bgUrl})`, '--term-bg-opacity': bgOpacity / 100 } as React.CSSProperties : undefined}
+    >
       {/* 终端标签栏 */}
       <div className="terminal-tabs">
         {tabs.map((tab) => (
@@ -333,6 +360,25 @@ const TerminalTabs: React.FC<TerminalTabsProps> = ({ showSidebar, onToggleSideba
             <CloudOutlined />
           </button>
         </Tooltip>
+        <Tooltip title={showSidebar ? '收起侧边栏 (Ctrl+B)' : '展开侧边栏 (Ctrl+B)'}>
+          <button className="add-tab-btn" onClick={onToggleSidebar}>
+            {showSidebar ? <FullscreenOutlined /> : <FullscreenExitOutlined />}
+          </button>
+        </Tooltip>
+        {bgUrl && (
+          <Tooltip title={bgTerminalEnabled ? '关闭终端背景' : '开启终端背景'}>
+            <button
+              className={`add-tab-btn ${bgTerminalEnabled ? 'bg-toggle-active' : ''}`}
+              onClick={() => {
+                const next = !bgTerminalEnabled;
+                setBgTerminalEnabled(next);
+                onBgTerminalToggle?.(next);
+              }}
+            >
+              <PictureOutlined />
+            </button>
+          </Tooltip>
+        )}
         <div style={{ flex: 1 }} />
       </div>
 
@@ -362,6 +408,8 @@ const TerminalTabs: React.FC<TerminalTabsProps> = ({ showSidebar, onToggleSideba
               onSSHConnected={onSSHConnected}
               onSSHDisconnected={onSSHDisconnected}
               onSSHConnectionError={onSSHConnectionError}
+              onFirstInput={tab.type === 'local' ? handleFirstInput : undefined}
+              bgEnabled={!!bgUrl && bgTerminalEnabled}
             />
           </div>
         ))}
@@ -389,20 +437,24 @@ const TerminalTabs: React.FC<TerminalTabsProps> = ({ showSidebar, onToggleSideba
         <Button type="primary" icon={<SendOutlined />} onClick={handleQuickCommand} disabled={!quickCommand.trim()}>执行</Button>
       </div>
 
-      <div className="ops-log-panel">
-        <div className="ops-log-header">
+      <div className={`ops-log-panel ${logsExpanded ? 'expanded' : 'collapsed'}`}>
+        <div className="ops-log-header" onClick={() => setLogsExpanded((v) => !v)}>
           <span>操作日志</span>
-          <span>{operationLogs.length} 条</span>
+          <span className="ops-log-toggle">
+            {operationLogs.length} 条 {logsExpanded ? '▼' : '▲'}
+          </span>
         </div>
-        <div className="ops-log-list">
-          {operationLogs.slice(0, 8).map((log) => (
-            <div key={log.id} className={`ops-log-item ${log.level}`}>
-              <span className="ops-log-time">{log.time}</span>
-              <span className="ops-log-title">{log.title}</span>
-              <span className="ops-log-detail">{log.detail}</span>
-            </div>
-          ))}
-        </div>
+        {logsExpanded && (
+          <div className="ops-log-list">
+            {operationLogs.slice(0, 8).map((log) => (
+              <div key={log.id} className={`ops-log-item ${log.level}`}>
+                <span className="ops-log-time">{log.time}</span>
+                <span className="ops-log-title">{log.title}</span>
+                <span className="ops-log-detail">{log.detail}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* SSH 连接弹窗 */}

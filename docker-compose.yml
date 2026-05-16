@@ -1,0 +1,15 @@
+services:
+  terminal-manager:
+    build: .
+    container_name: terminal-manager
+    restart: unless-stopped
+    ports:
+      - "${PORT:-9006}:9006"
+    volumes:
+      - uploads:/app/server/uploads
+    environment:
+      - NODE_ENV=production
+      - PORT=9006
+
+volumes:
+  uploads:

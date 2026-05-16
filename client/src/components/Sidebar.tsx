@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Button, Input, message, Popconfirm, Empty, Tooltip, Drawer } from 'antd';
 import {
   StarOutlined, DeleteOutlined, CopyOutlined,
   PlusOutlined, SearchOutlined, ThunderboltOutlined,
   CloudOutlined, FolderOutlined, SwapOutlined,
   DashboardOutlined, FileTextOutlined, ClockCircleOutlined, CodeOutlined,
-  ConsoleSqlOutlined,
+  ConsoleSqlOutlined, PictureOutlined,
 } from '@ant-design/icons';
 import ThemeSwitcher from './ThemeSwitcher';
 import FileManager from './FileManager';
@@ -32,7 +32,9 @@ interface SidebarProps {
   onToggle: () => void;
   onRunCommand?: (cmd: string) => void;
   onOpenCustom?: () => void;
+  onOpenBackground?: () => void;
   sshSessions?: SSHSession[];
+  hasBgWallpaper?: boolean;
 }
 
 const VirtualPet: React.FC = () => {
@@ -102,7 +104,7 @@ const VirtualPet: React.FC = () => {
   );
 };
 
-const Sidebar: React.FC<SidebarProps> = ({ visible, onToggle, onRunCommand, onOpenCustom, sshSessions = [] }) => {
+const Sidebar: React.FC<SidebarProps> = ({ visible, onToggle, onRunCommand, onOpenCustom, onOpenBackground, sshSessions = [], hasBgWallpaper }) => {
   const [commands, setCommands] = useState<CommandItem[]>([]);
   const [searchText, setSearchText] = useState('');
   const [assetSearchText, setAssetSearchText] = useState('');
@@ -113,6 +115,42 @@ const Sidebar: React.FC<SidebarProps> = ({ visible, onToggle, onRunCommand, onOp
   const [logDrawerOpen, setLogDrawerOpen] = useState(false);
   const [cronDrawerOpen, setCronDrawerOpen] = useState(false);
   const [snippetDrawerOpen, setSnippetDrawerOpen] = useState(false);
+  const [showPet, setShowPet] = useState(() => {
+    try { return localStorage.getItem('terminal-manager:show-pet') !== 'false'; } catch { return true; }
+  });
+  const [sidebarWidth, setSidebarWidth] = useState(280);
+  const dragRef = useRef<{ startX: number; startW: number } | null>(null);
+
+  // 侧边栏拖拽调整宽度
+  const handleDragStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    dragRef.current = { startX: e.clientX, startW: sidebarWidth };
+    const handleMove = (ev: MouseEvent) => {
+      if (!dragRef.current) return;
+      const delta = ev.clientX - dragRef.current.startX;
+      const newW = Math.max(220, Math.min(420, dragRef.current.startW + delta));
+      setSidebarWidth(newW);
+    };
+    const handleUp = () => {
+      dragRef.current = null;
+      document.removeEventListener('mousemove', handleMove);
+      document.removeEventListener('mouseup', handleUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+    document.addEventListener('mousemove', handleMove);
+    document.addEventListener('mouseup', handleUp);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, [sidebarWidth]);
+
+  const togglePet = useCallback(() => {
+    setShowPet((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('terminal-manager:show-pet', String(next)); } catch {}
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (visible) loadCommands();
@@ -205,7 +243,7 @@ const Sidebar: React.FC<SidebarProps> = ({ visible, onToggle, onRunCommand, onOp
 
   return (
     <>
-      <div className="sidebar">
+      <div className="sidebar" style={{ width: sidebarWidth, minWidth: sidebarWidth, ...(hasBgWallpaper ? { background: 'rgba(26, 26, 46, 0.85)', backdropFilter: 'blur(12px)' } : {}) }}>
         <div className="sidebar-top">
           <div className="sidebar-brand">
             <div className="sidebar-brand-mark">
@@ -219,32 +257,43 @@ const Sidebar: React.FC<SidebarProps> = ({ visible, onToggle, onRunCommand, onOp
         </div>
 
         <div className="sidebar-middle">
-          <div className="ops-nav-section">
-            <div className="ops-section-label">运维导航</div>
-            <button className="ops-nav-item active" type="button">
-              <ConsoleSqlOutlined />
-              <span>终端工作台</span>
-            </button>
-            <button className="ops-nav-item" type="button" onClick={openFileManager}>
-              <FolderOutlined />
-              <span>文件管理</span>
-            </button>
-            <button className="ops-nav-item" type="button" onClick={() => setMonitorDrawerOpen(true)}>
-              <DashboardOutlined />
-              <span>服务器监控</span>
-            </button>
-            <button className="ops-nav-item" type="button" onClick={() => setLogDrawerOpen(true)}>
-              <FileTextOutlined />
-              <span>日志查看器</span>
-            </button>
-            <button className="ops-nav-item" type="button" onClick={() => setCronDrawerOpen(true)}>
-              <ClockCircleOutlined />
-              <span>定时任务</span>
-            </button>
-            <button className="ops-nav-item" type="button" onClick={() => setSnippetDrawerOpen(true)}>
-              <CodeOutlined />
-              <span>命令片段</span>
-            </button>
+          {/* 运维导航 - 横向图标栏 */}
+          <div className="ops-nav-bar">
+            <Tooltip title="终端工作台" placement="bottom">
+              <button className="ops-nav-icon active" type="button">
+                <ConsoleSqlOutlined />
+              </button>
+            </Tooltip>
+            <Tooltip title="文件管理" placement="bottom">
+              <button className="ops-nav-icon" type="button" onClick={openFileManager}>
+                <FolderOutlined />
+              </button>
+            </Tooltip>
+            <Tooltip title="服务器监控" placement="bottom">
+              <button className="ops-nav-icon" type="button" onClick={() => setMonitorDrawerOpen(true)}>
+                <DashboardOutlined />
+              </button>
+            </Tooltip>
+            <Tooltip title="日志查看器" placement="bottom">
+              <button className="ops-nav-icon" type="button" onClick={() => setLogDrawerOpen(true)}>
+                <FileTextOutlined />
+              </button>
+            </Tooltip>
+            <Tooltip title="定时任务" placement="bottom">
+              <button className="ops-nav-icon" type="button" onClick={() => setCronDrawerOpen(true)}>
+                <ClockCircleOutlined />
+              </button>
+            </Tooltip>
+            <Tooltip title="命令片段" placement="bottom">
+              <button className="ops-nav-icon" type="button" onClick={() => setSnippetDrawerOpen(true)}>
+                <CodeOutlined />
+              </button>
+            </Tooltip>
+            <Tooltip title="背景图片" placement="bottom">
+              <button className="ops-nav-icon" type="button" onClick={() => onOpenBackground?.()}>
+                <PictureOutlined />
+              </button>
+            </Tooltip>
           </div>
 
           <div className="ops-assets-section">
@@ -362,6 +411,25 @@ const Sidebar: React.FC<SidebarProps> = ({ visible, onToggle, onRunCommand, onOp
           )}
 
         </div>
+
+        {/* 宠物区域 */}
+        {showPet && (
+          <div className="sidebar-pet-area">
+            <VirtualPet />
+          </div>
+        )}
+
+        {/* 底部工具栏 */}
+        <div className="sidebar-footer">
+          <Tooltip title={showPet ? '隐藏宠物' : '显示宠物'}>
+            <button className="sidebar-footer-btn" onClick={togglePet}>
+              {showPet ? '🐱' : '😺'}
+            </button>
+          </Tooltip>
+        </div>
+
+        {/* 拖拽调整宽度 */}
+        <div className="sidebar-resize-handle" onMouseDown={handleDragStart} />
       </div>
 
       {/* 服务器监控抽屉 */}

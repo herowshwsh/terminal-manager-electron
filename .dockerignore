@@ -1,0 +1,9 @@
+node_modules
+client/node_modules
+release
+.git
+.gitignore
+.DS_Store
+*.md
+.claude
+server/uploads/*
